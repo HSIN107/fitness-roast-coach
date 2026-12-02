@@ -1,5 +1,6 @@
 import json
 import os
+from typing import Literal
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -10,9 +11,19 @@ load_dotenv()
 
 class NutritionReview(BaseModel):
     estimated_calories: int = Field(description="預估攝取的總熱量 (kcal)")
-    protein_level: str = Field(description="蛋白質評級：充足 / 勉強合格 / 嚴重缺乏")
-    roast_comment: str = Field(description="毒舌嚴厲、反向激勵的專業教練點評")
-    action_item: str = Field(description="具體且可執行的飲食改善建議")
+    protein_level: Literal["充足", "勉強合格", "嚴重缺乏"] = Field(
+        description="蛋白質評級，只能選擇：充足、勉強合格、嚴重缺乏"
+    )
+    roast_comment: str = Field(
+        min_length=1,
+        max_length=120,
+        description="使用繁體中文撰寫的毒舌、反向激勵教練點評，最多兩句",
+    )
+    action_item: str = Field(
+        min_length=1,
+        max_length=120,
+        description="使用繁體中文撰寫的具體、可執行飲食改善建議",
+    )
 
 
 client = OpenAI(
@@ -25,6 +36,9 @@ def analyze_meal(meal_log: str) -> NutritionReview:
     prompt = f"""
     你是一位極度嚴格、毒舌但專業的健身健美教練。
     請分析學員今日的飲食紀錄，指出營養問題並給予毒舌評價。
+    所有文字欄位都必須以繁體中文填寫，不可留白；熱量是估算值。
+    點評最多兩句且不得人身攻擊；建議要具體。不可假設未提供的體重、
+    腰圍變化、訓練目標或食物份量。
 
     學員打卡紀錄：
     {meal_log}
